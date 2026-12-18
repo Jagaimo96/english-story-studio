@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1120">
+    <meta name="description" content="Geminiと一緒に長編英語物語を構成・執筆するスタジオ">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <title>長編英語物語スタジオ</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="長編英語物語スタジオ ホーム">
+        <span aria-hidden="true">📚</span><span>長編英語物語スタジオ</span>
+      </a>
+      <div class="top-actions">
+        <label class="api-key">
+          <span class="sr-only">Gemini APIキー</span>
+          <input id="apiKey" type="password" placeholder="Gemini APIキー" autocomplete="off">
+        </label>
+        <label class="sr-only" for="modelSelect">Geminiモデル</label>
+        <select id="modelSelect" aria-label="Geminiモデル">
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+        </select>
+        <button id="saveSettings" class="button button-muted">キーを保存</button>
+        <button id="exportProject" class="button button-muted">JSON保存</button>
+        <button id="importTrigger" class="button button-muted">JSON読込</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <div class="project-bar">
+      <label for="projectSelect">物語プロジェクト</label>
+      <select id="projectSelect"></select>
+      <button id="newProject" class="button button-primary">＋ 新しい物語</button>
+      <button id="duplicateProject" class="button button-muted">複製</button>
+      <button id="deleteProject" class="button button-danger">削除</button>
+      <span id="projectCount" class="muted"></span>
+      <button id="installApp" class="button button-muted" hidden>アプリをインストール</button>
+    </div>
+
+    <nav class="tabs" aria-label="作業タブ">
+      <button class="tab active" data-tab="setup">1. 初期設定</button>
+      <button class="tab" data-tab="outline">2. 章のあらすじ</button>
+      <button class="tab" data-tab="write">3. 本文・PDF</button>
+      <button class="tab" data-tab="ledger">4. 設定台帳</button>
+    </nav>
+
+    <main>
+      <div class="status" role="status" aria-live="polite">
+        <span id="statusText">準備完了。物語の初期設定を入力してください。</span>
+        <span id="saveStatus" class="muted">保存済み</span>
+      </div>
+
+      <section id="panel-setup" class="panel active">
+        <div class="columns">
+          <article class="card">
+            <h2>主人公の画像</h2>
+            <label class="file-picker" for="heroImage">画像を選択 <span class="muted">PNG / JPG / WebP、最大5MB</span></label>
+            <input id="heroImage" type="file" accept="image/png,image/jpeg,image/webp">
+            <div id="imagePreview" class="image-preview"><span class="muted">画像はまだ選択されていません</span></div>
+            <p class="hint">画像はこのブラウザ内に保存され、台帳の初期構築時にGeminiへ送信されます。</p>
+          </article>
+          <article class="card">
+            <h2>物語の基本情報</h2>
+            <label for="storyTitle">物語タイトル</label>
+            <input id="storyTitle" type="text" placeholder="The Chronicles of Azure Dawn">
+            <label for="heroName">主人公の名前・年齢・種族・属性</label>
+            <input id="heroName" type="text" placeholder="アテナ（Athéna）、19歳、人間、光魔法の使い手">
+            <label for="heroPersonality">性格・口調・目的・能力</label>
+            <textarea id="heroPersonality" rows="4" placeholder="主人公の性格、目的、能力など"></textarea>
+            <label for="worldSetting">世界観・ジャンル・トーン・ルール</label>
+            <textarea id="worldSetting" rows="5" placeholder="物語の世界、ジャンル、文体、守るべきルール"></textarea>
+          </article>
+        </div>
+        <article class="card">
+          <h2>初期設定を台帳に反映</h2>
+          <p class="hint">入力した設定と主人公の画像から、外見・世界観・目的などの初期項目を整理します。</p>
+          <button id="extractLedger" class="button button-primary">✨ 設定台帳を初期構築</button>
+        </article>
+      </section>
+
+      <section id="panel-outline" class="panel">
+        <article class="card">
+          <h2>100章のあらすじ</h2>
+          <p class="hint">設定台帳と直前の章を参照しながら、あらすじを1章ずつ作成します。</p>
+          <div class="toolbar">
+            <label for="targetChapter">章</label>
+            <input id="targetChapter" type="number" min="1" max="100" value="1">
+            <button id="generateOutline" class="button button-primary">この章を生成</button>
+            <button id="generateNextOutline" class="button button-success">次の未作成章</button>
+            <button id="autoOutline" class="button button-muted">連続生成を開始</button>
+            <span id="outlineProgress" class="muted">作成済み: 0 / 100</span>
+          </div>
+        </article>
+        <div id="outlineList" class="chapter-grid"></div>
+      </section>
+
+      <section id="panel-write" class="panel">
+        <article class="card">
+          <h2>英語本文・PDF出力</h2>
+          <p class="hint">本文は複数パートに分けて生成し、続きとしてつなげられます。長さはモデルの出力上限により変動します。</p>
+          <div class="toolbar">
+            <label for="writeChapter">対象章</label>
+            <select id="writeChapter"></select>
+            <button id="generateNovel" class="button button-primary">✨ 約1万語を生成（5パート）</button>
+            <button id="generatePart" class="button button-muted">＋ 1パート追記</button>
+            <button id="updateLedger" class="button button-success">本文から台帳を更新</button>
+          </div>
+          <div class="toolbar">
+            <button id="printChapter" class="button button-muted">📄 この章をPDFに保存</button>
+            <button id="printAll" class="button button-muted">📚 全章をPDFに保存</button>
+            <span id="wordCount" class="muted">0 words</span>
+          </div>
+          <textarea id="chapterBody" class="story-editor" placeholder="生成された英語本文がここに表示されます。直接編集できます。"></textarea>
+        </article>
+      </section>
+
+      <section id="panel-ledger" class="panel">
+        <article class="card">
+          <h2>設定台帳</h2>
+          <p class="hint">人物・場所・アイテム・出来事・伏線を記録し、生成時の矛盾を防ぎます。</p>
+          <div class="toolbar ledger-form">
+            <label class="sr-only" for="ledgerCategory">分類</label>
+            <select id="ledgerCategory">
+              <option>人物</option><option>場所・勢力</option><option>アイテム・能力</option>
+              <option>出来事・歴史</option><option>伏線・制約ルール</option>
+            </select>
+            <label class="sr-only" for="ledgerName">項目名</label>
+            <input id="ledgerName" type="text" placeholder="項目名">
+            <label class="sr-only" for="ledgerDetail">詳細</label>
+            <input id="ledgerDetail" type="text" placeholder="詳細・状態・初登場章">
+            <button id="addLedger" class="button button-primary">台帳に追加</button>
+          </div>
+        </article>
+        <article class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>分類</th><th>名称</th><th>詳細・最新の状態・制約</th><th>操作</th></tr></thead>
+              <tbody id="ledgerRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+    <div id="printArea" aria-hidden="true"></div>
+    <script src="./app.js" defer></script>
+  </body>
+</html>

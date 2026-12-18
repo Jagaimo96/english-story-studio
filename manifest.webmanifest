@@ -1,0 +1,14 @@
+{
+  "name": "長編英語物語スタジオ",
+  "short_name": "物語スタジオ",
+  "description": "Geminiと一緒に長編英語物語を構成・執筆",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0b1120",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
